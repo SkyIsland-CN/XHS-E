@@ -9,6 +9,8 @@ class ExtractParams(BaseModel):
     proxy: str = None
     skip: bool = False
     include_comments: bool = False
+    max_comments: int = 50
+    include_nested: bool = False
 
 
 class ExtractData(BaseModel):

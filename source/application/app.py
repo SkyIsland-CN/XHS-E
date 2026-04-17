@@ -470,6 +470,8 @@ class XHS:
         cookie: str = None,
         proxy: str = None,
         include_comments: bool = False,
+        max_comments: int = 50,
+        include_nested: bool = False,
         count=SimpleNamespace(
             all=0,
             success=0,
@@ -497,8 +499,13 @@ class XHS:
             
         if include_comments:
             try:
-                comment_data = await self.comment.get_comments(note_id=id_, cookie=cookie, proxy=proxy)
-                data["评论数据"] = comment_data.get("data", {}).get("comments", [])
+                data["评论数据"] = await self.comment.get_comments(
+                    note_id=id_,
+                    cookie=cookie,
+                    proxy=proxy,
+                    max_comments=max_comments,
+                    include_nested=include_nested,
+                )
                 self.logging(_("成功获取作品评论数据：{0}").format(id_))
             except Exception as e:
                 self.logging(_("获取作品评论数据失败：{0}, {1}").format(id_, e), ERROR)
@@ -742,6 +749,8 @@ class XHS:
                 - **proxy**: 请求数据时使用的代理；可选参数
                 - **skip**: 是否跳过存在下载记录的作品；设置为 true 将不会返回存在下载记录的作品数据；可选参数
                 - **include_comments**: 是否包含作品的评论数据；设置为 true 时会额外请求评论接口；可选参数
+                - **max_comments**: 评论最多采集数量；可选参数，默认 50
+                - **include_nested**: 是否包含楼中楼回复；可选参数，默认 false（目前仅返回接口中自带的子评论字段）
                 """)
             ),
             tags=["API"],
@@ -763,6 +772,8 @@ class XHS:
                     extract.cookie,
                     extract.proxy,
                     extract.include_comments,
+                    extract.max_comments,
+                    extract.include_nested,
                 ):
                     msg = _("获取小红书作品数据成功")
                 else:
@@ -958,6 +969,8 @@ class XHS:
             None,
             None,
             include_comments,
+            50,
+            False,
         ):
             msg = _("获取小红书作品数据成功")
         else:
