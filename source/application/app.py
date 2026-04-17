@@ -59,6 +59,7 @@ from .explore import Explore
 from .image import Image
 from .request import Html
 from .video import Video
+from .comment import Comment
 from rich import print
 
 __all__ = ["XHS"]
@@ -179,6 +180,7 @@ class XHS:
         self.image = Image()
         self.video = Video()
         self.explore = Explore()
+        self.comment = Comment(self.manager)
         self.convert = Converter()
         self.download = Download(self.manager)
         self.id_recorder = IDRecorder(self.manager)
@@ -467,6 +469,7 @@ class XHS:
         data: bool,
         cookie: str = None,
         proxy: str = None,
+        include_comments: bool = False,
         count=SimpleNamespace(
             all=0,
             success=0,
@@ -491,6 +494,15 @@ class XHS:
             )
         ):
             return data
+            
+        if include_comments:
+            try:
+                comment_data = await self.comment.get_comments(note_id=id_, cookie=cookie, proxy=proxy)
+                data["评论数据"] = comment_data.get("data", {}).get("comments", [])
+                self.logging(_("成功获取作品评论数据：{0}").format(id_))
+            except Exception as e:
+                self.logging(_("获取作品评论数据失败：{0}, {1}").format(id_, e), ERROR)
+
         data = await self._deal_download_tasks(
             data
             | {
@@ -729,6 +741,7 @@ class XHS:
                 - **cookie**: 请求数据时使用的 Cookie；可选参数
                 - **proxy**: 请求数据时使用的代理；可选参数
                 - **skip**: 是否跳过存在下载记录的作品；设置为 true 将不会返回存在下载记录的作品数据；可选参数
+                - **include_comments**: 是否包含作品的评论数据；设置为 true 时会额外请求评论接口；可选参数
                 """)
             ),
             tags=["API"],
@@ -749,6 +762,7 @@ class XHS:
                     not extract.skip,
                     extract.cookie,
                     extract.proxy,
+                    extract.include_comments,
                 ):
                     msg = _("获取小红书作品数据成功")
                 else:
@@ -776,6 +790,7 @@ class XHS:
                 功能：输入小红书作品链接，返回该作品的信息数据，不会下载文件。
                 参数：
                 - url（必填）：小红书作品链接
+                - include_comments（选填）：是否获取作品的评论数据，默认为 false
                 返回：
                 - message：结果提示
                 - data：作品信息数据
@@ -803,6 +818,7 @@ class XHS:
                 - https://www.xiaohongshu.com/explore/...
                 - https://www.xiaohongshu.com/discovery/item/...
                 - https://xhslink.com/...
+                include_comments（选填）：是否获取作品的评论数据，默认为 false
                 
                 返回：
                 - message：结果提示
@@ -823,11 +839,16 @@ class XHS:
         )
         async def get_detail_data(
             url: Annotated[str, Field(description=_("小红书作品链接"))],
+            include_comments: Annotated[
+                bool,
+                Field(default=False, description=_("是否获取评论数据")),
+            ] = False,
         ) -> dict:
             msg, data = await self.deal_detail_mcp(
                 url,
                 False,
                 None,
+                include_comments,
             )
             return {
                 "message": msg,
@@ -921,6 +942,7 @@ class XHS:
         url: str,
         download: bool,
         index: list[str | int] | None,
+        include_comments: bool = False,
     ):
         data = None
         url = await self.extract_links(
@@ -933,6 +955,9 @@ class XHS:
             download,
             index,
             True,
+            None,
+            None,
+            include_comments,
         ):
             msg = _("获取小红书作品数据成功")
         else:

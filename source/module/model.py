@@ -8,6 +8,7 @@ class ExtractParams(BaseModel):
     cookie: str = None
     proxy: str = None
     skip: bool = False
+    include_comments: bool = False
 
 
 class ExtractData(BaseModel):
